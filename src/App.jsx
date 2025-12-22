@@ -5,12 +5,14 @@ import {
 import './App.css';
 
 // Screens
+// Screens
 import Dashboard from './screens/Dashboard';
 import WalletScreen from './screens/WalletScreen';
 import SubscriptionsScreen from './screens/SubscriptionsScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import AccountDetail from './screens/AccountDetail';
 import LoginScreen from './screens/LoginScreen';
+import BudgetScreen from './screens/BudgetScreen';
 
 // Components
 import NavButton from './components/Navigation/NavButton';
@@ -19,15 +21,16 @@ import NavButton from './components/Navigation/NavButton';
 import TransactionModal from './components/modals/TransactionModal';
 import AccountModal from './components/modals/AccountModal';
 import SubscriptionModal from './components/modals/SubscriptionModal';
+import BudgetModal from './components/modals/BudgetModal';
 
 // Context & Hooks
 import { useAuth } from './context/AuthContext';
 import { useWallets } from './hooks/useWallets';
 import { useTransactions } from './hooks/useTransactions';
 import { useSubscriptions } from './hooks/useSubscriptions';
+import { useBudgets } from './hooks/useBudgets';
 
 export default function App() {
-  console.log('App mounting - Rollback Check');
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState('dashboard');
   const [activeModal, setActiveModal] = useState(null);
@@ -38,6 +41,7 @@ export default function App() {
   const { wallets: accounts, loading: loadingWallets, addWallet } = useWallets();
   const { transactions, loading: loadingTx, addTransaction } = useTransactions();
   const { subscriptions, loading: loadingSubs, addSubscription } = useSubscriptions();
+  const { budgets, loading: loadingBudgets, addBudget } = useBudgets();
 
   const currencies = [
     { code: 'ZMW', symbol: 'K', name: 'Zambian Kwacha' },
@@ -54,7 +58,9 @@ export default function App() {
   }
 
   const handleFabClick = () => {
-    if (activeTab === 'subscriptions') {
+    if (activeTab === 'budget') {
+      setActiveModal('budget');
+    } else if (activeTab === 'subscriptions') {
       setActiveModal('subscription');
     } else {
       setActiveModal('transaction');
@@ -73,6 +79,8 @@ export default function App() {
         return <WalletScreen currency={currency} getSymbol={getSymbol} accounts={accounts} transactions={transactions} onAddAccount={() => setActiveModal('account')} onSelectAccount={setSelectedAccountId} />;
       case 'subscriptions':
         return <SubscriptionsScreen currency={currency} getSymbol={getSymbol} subscriptions={subscriptions} onAdd={() => setActiveModal('subscription')} />;
+      case 'budget':
+        return <BudgetScreen currency={currency} getSymbol={getSymbol} budgets={budgets} transactions={transactions} />;
       case 'settings':
         return <SettingsScreen currency={currency} setCurrency={setCurrency} currencies={currencies} />;
       default:
@@ -111,7 +119,7 @@ export default function App() {
           <NavButton icon={Home} label="Home" isActive={activeTab === 'dashboard'} onClick={() => { setActiveTab('dashboard'); setSelectedAccountId(null); }} />
           <NavButton icon={Wallet} label="Wallet" isActive={activeTab === 'wallet'} onClick={() => { setActiveTab('wallet'); setSelectedAccountId(null); }} />
           <NavButton icon={RefreshCw} label="Subs" isActive={activeTab === 'subscriptions'} onClick={() => setActiveTab('subscriptions')} />
-          <NavButton icon={PieChart} label="Budget" isActive={false} onClick={() => alert("Budget Feature Coming Soon!")} />
+          <NavButton icon={PieChart} label="Budget" isActive={activeTab === 'budget'} onClick={() => setActiveTab('budget')} />
           <NavButton icon={Settings} label="Settings" isActive={activeTab === 'settings'} onClick={() => setActiveTab('settings')} />
         </div>
 
@@ -125,6 +133,17 @@ export default function App() {
             getSymbol={getSymbol}
             onSave={async (data) => {
               await addTransaction(data);
+              setActiveModal(null);
+            }}
+          />
+        )}
+        {activeModal === 'budget' && (
+          <BudgetModal
+            onClose={() => setActiveModal(null)}
+            currency={currency}
+            getSymbol={getSymbol}
+            onSave={async (data) => {
+              await addBudget(data);
               setActiveModal(null);
             }}
           />
